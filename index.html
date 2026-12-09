@@ -153,12 +153,16 @@
       </div>
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Valor total de honorarios ($) *</label>
-        <input id="ncHonorarios" type="number" placeholder="Ej. 8000000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        <input id="ncHonorarios" type="text" inputmode="numeric" placeholder="Ej. 8.000.000"
+          oninput="handleMoneyInput(this)"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Cuota inicial ($)</label>
-          <input id="ncInicial" type="number" value="0" oninput="updateNewClientPreview()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <input id="ncInicial" type="text" inputmode="numeric" value="0"
+            oninput="handleMoneyInput(this); updateNewClientPreview()"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha cuota inicial</label>
@@ -190,7 +194,9 @@
       </div>
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">Valor total de honorarios ($) *</label>
-        <input id="ecHonorarios" type="number" placeholder="Ej. 8000000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        <input id="ecHonorarios" type="text" inputmode="numeric" placeholder="Ej. 8.000.000"
+          oninput="handleMoneyInput(this)"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
@@ -199,7 +205,9 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Valor última cuota ($)</label>
-          <input id="ecLastAmount" type="number" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <input id="ecLastAmount" type="text" inputmode="numeric" placeholder="Ej. 500.000"
+            oninput="handleMoneyInput(this)"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
         </div>
       </div>
       <div id="ecNoPaymentsBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
@@ -208,7 +216,9 @@
         </p>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Total abonado acumulado ($)</label>
-          <input id="ecManualPaid" type="number" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+          <input id="ecManualPaid" type="text" inputmode="numeric" placeholder="Ej. 1.500.000"
+            oninput="handleMoneyInput(this)"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold bg-white" />
         </div>
       </div>
       <button onclick="saveEditClient()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl text-sm">
@@ -231,7 +241,9 @@
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Valor pagado ($) *</label>
-          <input id="payAmount" type="number" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <input id="payAmount" type="text" inputmode="numeric" placeholder="Ej. 500.000"
+            oninput="handleMoneyInput(this)"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha del pago *</label>
@@ -264,7 +276,9 @@
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Valor pagado ($) *</label>
-          <input id="epAmount" type="number" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          <input id="epAmount" type="text" inputmode="numeric" placeholder="Ej. 500.000"
+            oninput="handleMoneyInput(this)"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha del pago</label>
@@ -325,6 +339,44 @@
   <script>
     const FIREBASE_DB_URL = 'https://cuotapp-273ca-default-rtdb.firebaseio.com';
     const DEFAULT_WEB_API_KEY = '';
+
+    // Formateo automático con puntos de miles en campos de dinero
+    function formatThousands(val) {
+      const digits = String(val ?? '').replace(/\D/g, '');
+      if (!digits) return '';
+      const clean = digits.replace(/^0+(?=\d)/, '');
+      return clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function parseMoney(val) {
+      const digits = String(val ?? '').replace(/\D/g, '');
+      return digits ? Number(digits) : 0;
+    }
+
+    function setMoneyField(id, amount) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const num = Number(amount || 0);
+      el.value = num > 0 ? formatThousands(Math.round(num)) : '';
+    }
+
+    function handleMoneyInput(el) {
+      const raw = el.value;
+      const cursor = el.selectionStart || raw.length;
+      const digitsBeforeCursor = raw.slice(0, cursor).replace(/\D/g, '').length;
+      const formatted = formatThousands(raw);
+      el.value = formatted;
+
+      let newPos = 0;
+      let seenDigits = 0;
+      while (newPos < formatted.length && seenDigits < digitsBeforeCursor) {
+        if (/\d/.test(formatted[newPos])) seenDigits++;
+        newPos++;
+      }
+      if (typeof el.setSelectionRange === 'function') {
+        el.setSelectionRange(newPos, newPos);
+      }
+    }
 
     function normalizeClient(raw, idx = 0) {
       const c = Object.assign({}, raw || {});
@@ -670,7 +722,6 @@
       }).join('');
     }
 
-    // Delegación de eventos segura en la lista de clientes (evita problemas con comillas o caracteres especiales)
     document.getElementById('clientList').addEventListener('click', (e) => {
       const editBtn = e.target.closest('.quick-edit-btn');
       if (editBtn) {
@@ -696,7 +747,7 @@
     }
 
     function updateNewClientPreview() {
-      const ini = Number(document.getElementById('ncInicial').value || 0);
+      const ini = parseMoney(document.getElementById('ncInicial').value);
       const dt = document.getElementById('ncDate').value || todayISO();
       document.getElementById('ncPreviewDay').textContent = 'Día ' + Number(dt.split('-')[2]);
       document.getElementById('ncPreviewQuota').textContent = fmtCOP(ini);
@@ -704,8 +755,8 @@
 
     async function saveNewClient() {
       const name = document.getElementById('ncName').value.trim().toUpperCase();
-      const honorarios = Number(document.getElementById('ncHonorarios').value || 0);
-      const inicial = Number(document.getElementById('ncInicial').value || 0);
+      const honorarios = parseMoney(document.getElementById('ncHonorarios').value);
+      const inicial = parseMoney(document.getElementById('ncInicial').value);
       const date = document.getElementById('ncDate').value || todayISO();
       if (!name || honorarios <= 0) return alert('Ingresa nombre completo y valor de honorarios.');
 
@@ -725,17 +776,17 @@
       if (!c) return;
       document.getElementById('ecClientId').value = c.id;
       document.getElementById('ecName').value = c.name;
-      document.getElementById('ecHonorarios').value = c.honorarios || '';
+      setMoneyField('ecHonorarios', c.honorarios);
       document.getElementById('ecLastDate').value = c.lastPaymentDate || '';
-      document.getElementById('ecLastAmount').value = c.lastPaymentAmount || '';
+      setMoneyField('ecLastAmount', c.lastPaymentAmount);
 
       const noPayBox = document.getElementById('ecNoPaymentsBox');
       if (!Array.isArray(c.payments) || c.payments.length === 0) {
         noPayBox.classList.remove('hidden');
-        document.getElementById('ecManualPaid').value = c.totalPagos || 0;
+        document.getElementById('ecManualPaid').value = Number(c.totalPagos || 0) > 0 ? formatThousands(c.totalPagos) : '0';
       } else {
         noPayBox.classList.add('hidden');
-        document.getElementById('ecManualPaid').value = 0;
+        document.getElementById('ecManualPaid').value = '';
       }
       openModal('editClientModal');
     }
@@ -743,9 +794,9 @@
     async function saveEditClient() {
       const id = document.getElementById('ecClientId').value;
       const name = document.getElementById('ecName').value.trim().toUpperCase();
-      const honorarios = Number(document.getElementById('ecHonorarios').value || 0);
+      const honorarios = parseMoney(document.getElementById('ecHonorarios').value);
       const lastDateInput = document.getElementById('ecLastDate').value || null;
-      const lastAmountInput = Number(document.getElementById('ecLastAmount').value || 0);
+      const lastAmountInput = parseMoney(document.getElementById('ecLastAmount').value);
 
       if (!name) return alert('Ingresa el nombre completo del cliente.');
       if (honorarios < 0) return alert('El valor de honorarios no puede ser negativo.');
@@ -756,12 +807,11 @@
       c.honorarios = honorarios;
 
       if (!Array.isArray(c.payments) || c.payments.length === 0) {
-        const manualPaid = Math.max(0, Number(document.getElementById('ecManualPaid').value || 0));
+        const manualPaid = Math.max(0, parseMoney(document.getElementById('ecManualPaid').value));
         c.totalPagos = manualPaid;
         c.lastPaymentDate = lastDateInput;
         c.lastPaymentAmount = lastAmountInput;
       } else {
-        // Si tiene pagos registrados pero el último no tenía fecha o el usuario la corrigió:
         if (lastDateInput) {
           c.lastPaymentDate = lastDateInput;
           const lastP = c.payments[c.payments.length - 1];
@@ -773,7 +823,7 @@
       }
 
       recalculateClient(c);
-      if ((!Array.isArray(c.payments) || c.payments.length === 0)) {
+      if (!Array.isArray(c.payments) || c.payments.length === 0) {
         if (lastDateInput) {
           c.lastPaymentDate = lastDateInput;
           c.paymentDay = Number(lastDateInput.split('-')[2]);
@@ -801,12 +851,12 @@
     function onSelectPayClient() {
       const id = document.getElementById('payClientSelect').value;
       const c = findClient(id);
-      if (c) document.getElementById('payAmount').value = c.lastPaymentAmount || '';
+      setMoneyField('payAmount', c ? c.lastPaymentAmount : 0);
     }
 
     async function savePayment() {
       const id = document.getElementById('payClientSelect').value;
-      const amount = Number(document.getElementById('payAmount').value || 0);
+      const amount = parseMoney(document.getElementById('payAmount').value);
       const date = document.getElementById('payDate').value || todayISO();
       const type = document.getElementById('payType').value;
       if (amount <= 0) return alert('Ingresa un valor válido.');
@@ -826,7 +876,7 @@
       const p = c.payments[paymentIndex];
       document.getElementById('epClientId').value = c.id;
       document.getElementById('epPaymentIndex').value = paymentIndex;
-      document.getElementById('epAmount').value = p.amount;
+      setMoneyField('epAmount', p.amount);
       document.getElementById('epDate').value = p.date || '';
       const sel = document.getElementById('epType');
       sel.value = ['Abono', 'Referido', 'Cuota Inicial'].includes(p.type) ? p.type : 'Abono';
@@ -836,7 +886,7 @@
     async function saveEditPayment() {
       const id = document.getElementById('epClientId').value;
       const idx = Number(document.getElementById('epPaymentIndex').value);
-      const amount = Number(document.getElementById('epAmount').value || 0);
+      const amount = parseMoney(document.getElementById('epAmount').value);
       const date = document.getElementById('epDate').value || null;
       const type = document.getElementById('epType').value;
       if (amount <= 0) return alert('Ingresa un valor válido mayor a $0.');
