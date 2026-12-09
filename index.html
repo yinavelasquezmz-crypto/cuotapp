@@ -227,19 +227,21 @@
         <div id="detPayments" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
       </div>
       <div class="flex gap-2 pt-2">
-        <button id="detAddPayBtn" class="flex-1 bg-indigo-600 text-white font-semibold py-2.5 rounded-xl text-xs">
+        <button id="detAddPayBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl text-xs">
           + Registrar Abono
         </button>
-        <button id="detWaBtn" class="flex-1 bg-emerald-600 text-white font-semibold py-2.5 rounded-xl text-xs">
-          📲 Enviar Estado WhatsApp
+        <button id="detWaBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl text-xs">
+          📲 Estado WhatsApp
         </button>
       </div>
+      <button id="detDelClientBtn" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold py-2.5 rounded-xl text-xs transition">
+        🗑️ Eliminar Cliente
+      </button>
     </div>
   </div>
 
   <script>
     const FIREBASE_DB_URL = 'https://cuotapp-273ca-default-rtdb.firebaseio.com';
-    // Opcional: puedes pegar aquí tu API Key entre comillas para no escribirla en cada dispositivo
     const DEFAULT_WEB_API_KEY = '';
 
     let clients = JSON.parse(localStorage.getItem('cuotapp_clients') || '[]');
@@ -427,7 +429,13 @@
         client.lastPaymentAmount = Number(last.amount);
         client.paymentDay = Number(last.date.split('-')[2]);
       } else if (client.payments.length > 0) {
+        client.lastPaymentDate = null;
         client.lastPaymentAmount = Number(client.payments[client.payments.length - 1].amount);
+        client.paymentDay = null;
+      } else {
+        client.lastPaymentDate = null;
+        client.lastPaymentAmount = 0;
+        client.paymentDay = null;
       }
     }
 
@@ -557,6 +565,30 @@
       await persistData();
     }
 
+    async function deletePayment(clientId, paymentIndex) {
+      const c = clients.find(x => x.id === clientId);
+      if (!c || !c.payments[paymentIndex]) return;
+      const p = c.payments[paymentIndex];
+      const ok = confirm(`¿Eliminar este pago de ${fmtCOP(p.amount)} (${p.date || p.type})?\n\nEl saldo del cliente y la nube se recalcularán automáticamente.`);
+      if (!ok) return;
+
+      c.payments.splice(paymentIndex, 1);
+      recalculateClient(c);
+      await persistData();
+      openDetail(clientId);
+    }
+
+    async function deleteClient(clientId) {
+      const c = clients.find(x => x.id === clientId);
+      if (!c) return;
+      const ok = confirm(`¿Eliminar definitivamente al cliente "${c.name}" y todo su historial de pagos?\n\nEsta acción no se puede deshacer.`);
+      if (!ok) return;
+
+      clients = clients.filter(x => x.id !== clientId);
+      closeModal('detailModal');
+      await persistData();
+    }
+
     function openDetail(id) {
       const c = clients.find(x => x.id === id);
       if (!c) return;
@@ -568,23 +600,34 @@
         <div><span class="text-slate-500 block">Pagado</span><b class="text-emerald-600">${fmtCOP(c.totalPagos)}</b></div>
         <div><span class="text-slate-500 block">Saldo Debe</span><b class="text-rose-600">${fmtCOP(c.debe)}</b></div>
       `;
-      document.getElementById('detPayments').innerHTML = c.payments.length === 0
-        ? `<p class="text-xs text-slate-400">Sin abonos registrados.</p>`
-        : [...c.payments].reverse().map(p => `
-            <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-lg text-xs border border-slate-100">
-              <div>
-                <span class="font-semibold text-slate-700">${p.date || 'Sin fecha'}</span>
-                <span class="text-slate-400 ml-1">(${p.type})</span>
-              </div>
-              <span class="font-bold text-emerald-600">${fmtCOP(p.amount)}</span>
+
+      if (c.payments.length === 0) {
+        document.getElementById('detPayments').innerHTML = `<p class="text-xs text-slate-400">Sin abonos registrados.</p>`;
+      } else {
+        const items = c.payments.map((p, idx) => ({ p, idx })).reverse();
+        document.getElementById('detPayments').innerHTML = items.map(({ p, idx }) => `
+          <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-lg text-xs border border-slate-100">
+            <div>
+              <span class="font-semibold text-slate-700">${p.date || 'Sin fecha'}</span>
+              <span class="text-slate-400 ml-1">(${p.type})</span>
             </div>
-          `).join('');
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-emerald-600">${fmtCOP(p.amount)}</span>
+              <button onclick="deletePayment(${c.id}, ${idx})" title="Eliminar pago"
+                class="text-rose-500 hover:text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded text-xs transition">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
 
       document.getElementById('detAddPayBtn').onclick = () => { closeModal('detailModal'); openQuickPaymentModal(c.id); };
       document.getElementById('detWaBtn').onclick = () => {
         const msg = `Hola *${c.name}*, compartimos el estado de tus honorarios:\n• Total pactado: ${fmtCOP(c.honorarios)}\n• Total abonado: ${fmtCOP(c.totalPagos)}\n• Saldo pendiente: *${fmtCOP(c.debe)}*\n• Último pago: ${c.lastPaymentDate || 'N/A'} (${fmtCOP(c.lastPaymentAmount)})`;
         window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
       };
+      document.getElementById('detDelClientBtn').onclick = () => deleteClient(c.id);
       openModal('detailModal');
     }
 
