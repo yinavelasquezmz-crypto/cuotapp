@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CuotApp Pro — Protegida</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 20px); }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- PANTALLA DE INICIO DE SESIÓN -->
+  <div id="loginScreen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="text-center">
+        <div class="w-12 h-12 bg-indigo-600 text-white rounded-2xl flex items-center justify-center text-2xl mx-auto mb-2 shadow">
+          🔒
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">CuotApp Pro</h1>
+        <p class="text-xs text-slate-500 mt-0.5">Acceso privado a cartera y honorarios</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+          <input id="loginEmail" type="email" placeholder="tu-correo@gmail.com"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
+          <input id="loginPass" type="password" placeholder="••••••••"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <details class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs">
+          <summary class="font-semibold text-slate-600 cursor-pointer">⚙️ Clave API Web de Firebase (1 sola vez)</summary>
+          <div class="mt-2 space-y-1.5">
+            <p class="text-[11px] text-slate-500">Cópiala de Firebase → Configuración del proyecto → Clave de API web:</p>
+            <input id="loginApiKey" type="text" placeholder="AIzaSy..."
+              class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+          </div>
+        </details>
+
+        <p id="loginError" class="hidden text-xs text-rose-600 font-medium text-center"></p>
+
+        <button id="loginBtn" onclick="loginWithFirebase()"
+          class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl text-sm shadow transition">
+          Iniciar Sesión
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra Superior -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+          CuotApp Pro
+          <span id="syncBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+            🔒 Protegida
+          </span>
+        </h1>
+        <p id="userEmailLabel" class="text-[11px] text-slate-400 truncate max-w-[180px]">Control de Honorarios</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="openModal('excelModal')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 py-2 rounded-lg">
+          📊 Excel
+        </button>
+        <button onclick="logoutFirebase()" title="Cerrar sesión" class="bg-slate-700 hover:bg-rose-600 text-white text-xs font-semibold px-2.5 py-2 rounded-lg">
+          Salir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Resumen Financiero -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+    <section class="grid grid-cols-3 gap-2">
+      <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-[11px] text-slate-500 font-medium">Honorarios</p>
+        <p id="statHonorarios" class="text-sm font-bold text-slate-800 mt-0.5">$0</p>
+      </div>
+      <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-[11px] text-slate-500 font-medium">Recaudado</p>
+        <p id="statPagado" class="text-sm font-bold text-emerald-600 mt-0.5">$0</p>
+      </div>
+      <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-[11px] text-slate-500 font-medium">Por Cobrar</p>
+        <p id="statDebe" class="text-sm font-bold text-rose-600 mt-0.5">$0</p>
+      </div>
+    </section>
+
+    <!-- Buscador y Filtros de Semáforo -->
+    <section class="space-y-2">
+      <input id="searchInput" type="text" placeholder="Buscar cliente por nombre..." oninput="renderClients()"
+        class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <div class="flex gap-1.5 overflow-x-auto pb-1 text-xs font-semibold">
+        <button onclick="setFilter('ALL')" id="flt-ALL" class="flt-btn bg-slate-800 text-white px-3 py-1.5 rounded-full whitespace-nowrap">Todos</button>
+        <button onclick="setFilter('GREEN')" id="flt-GREEN" class="flt-btn bg-white text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full whitespace-nowrap">🟢 ≤30d</button>
+        <button onclick="setFilter('YELLOW')" id="flt-YELLOW" class="flt-btn bg-white text-amber-700 border border-amber-200 px-3 py-1.5 rounded-full whitespace-nowrap">🟡 31-59d</button>
+        <button onclick="setFilter('RED')" id="flt-RED" class="flt-btn bg-white text-rose-700 border border-rose-200 px-3 py-1.5 rounded-full whitespace-nowrap">🔴 ≥60d</button>
+        <button onclick="setFilter('PAID')" id="flt-PAID" class="flt-btn bg-white text-slate-600 border border-slate-200 px-3 py-1.5 rounded-full whitespace-nowrap">✅ Paz y Salvo</button>
+      </div>
+    </section>
+
+    <!-- Lista de Clientes -->
+    <section id="clientList" class="space-y-2.5"></section>
+  </main>
+
+  <!-- Botones Flotantes -->
+  <div class="fixed bottom-4 right-4 left-4 max-w-lg mx-auto flex gap-2 z-20 safe-bottom">
+    <button onclick="openNewClientModal()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3.5 rounded-2xl shadow-lg text-sm">
+      + Nuevo Cliente
+    </button>
+    <button onclick="openQuickPaymentModal()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3.5 rounded-2xl shadow-lg text-sm">
+      + Registrar Pago
+    </button>
+  </div>
+
+  <!-- MODAL: Excel Import/Export -->
+  <div id="excelModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-bold">📊 Gestión de Excel (.xlsx)</h2>
+        <button onclick="closeModal('excelModal')" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <label class="block w-full bg-emerald-50 border-2 border-dashed border-emerald-300 rounded-xl p-4 text-center cursor-pointer hover:bg-emerald-100">
+        <span class="text-sm font-semibold text-emerald-800 block">📥 Importar Control_finanzas_by_Darwin.xlsx</span>
+        <span class="text-xs text-emerald-600">Actualiza la cartera y guarda cifrado en tu nube</span>
+        <input type="file" accept=".xlsx,.xls" onchange="importExcel(event)" class="hidden" />
+      </label>
+      <button onclick="exportExcel()" class="w-full bg-slate-900 text-white font-semibold py-3 rounded-xl text-sm">
+        📤 Exportar Respaldo Excel (.xlsx)
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: Nuevo Cliente -->
+  <div id="newClientModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-bold">👤 Nuevo Cliente</h2>
+        <button onclick="closeModal('newClientModal')" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+        <input id="ncName" type="text" placeholder="Ej. Carlos Andrés Pérez" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Valor total de honorarios ($) *</label>
+        <input id="ncHonorarios" type="number" placeholder="Ej. 8000000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Cuota inicial ($)</label>
+          <input id="ncInicial" type="number" value="0" oninput="updateNewClientPreview()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha cuota inicial</label>
+          <input id="ncDate" type="date" oninput="updateNewClientPreview()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+        <p class="font-semibold text-slate-700">Reglas automáticas asignadas:</p>
+        <p>• Día de pago mensual: <b id="ncPreviewDay">Hoy</b> (se actualizará con cada pago)</p>
+        <p>• Valor cuota pactada: <b id="ncPreviewQuota">$0</b> (toma el valor del último pago)</p>
+      </div>
+      <button onclick="saveNewClient()" class="w-full bg-slate-900 text-white font-semibold py-3 rounded-xl text-sm">
+        Guardar Cliente
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: Registrar Pago -->
+  <div id="paymentModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-bold">💵 Registrar Pago</h2>
+        <button onclick="closeModal('paymentModal')" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Cliente *</label>
+        <select id="payClientSelect" onchange="onSelectPayClient()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Valor pagado ($) *</label>
+          <input id="payAmount" type="number" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha del pago *</label>
+          <input id="payDate" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Concepto / Nota</label>
+        <select id="payType" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <option value="Abono">Abono mensual</option>
+          <option value="Referido">Descuento / Bono Referido</option>
+          <option value="Cuota Inicial">Cuota Inicial</option>
+        </select>
+      </div>
+      <button onclick="savePayment()" class="w-full bg-indigo-600 text-white font-semibold py-3 rounded-xl text-sm">
+        Guardar Pago y Actualizar
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: Detalle de Cliente -->
+  <div id="detailModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-start">
+        <div>
+          <h2 id="detName" class="text-base font-bold"></h2>
+          <p id="detMeta" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('detailModal')" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <div id="detSummary" class="grid grid-cols-3 gap-2 text-center bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs"></div>
+      <div>
+        <h3 class="text-xs font-bold text-slate-700 mb-2">Historial de Pagos</h3>
+        <div id="detPayments" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button id="detAddPayBtn" class="flex-1 bg-indigo-600 text-white font-semibold py-2.5 rounded-xl text-xs">
+          + Registrar Abono
+        </button>
+        <button id="detWaBtn" class="flex-1 bg-emerald-600 text-white font-semibold py-2.5 rounded-xl text-xs">
+          📲 Enviar Estado WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = 'https://cuotapp-273ca-default-rtdb.firebaseio.com';
+    // Opcional: puedes pegar aquí tu API Key entre comillas para no escribirla en cada dispositivo
+    const DEFAULT_WEB_API_KEY = '';
+
+    let clients = JSON.parse(localStorage.getItem('cuotapp_clients') || '[]');
+    let authSession = JSON.parse(localStorage.getItem('cuotapp_auth') || 'null');
+    let apiKey = localStorage.getItem('cuotapp_api_key') || DEFAULT_WEB_API_KEY;
+    let currentFilter = 'ALL';
+    let syncTimer = null;
+
+    const fmtCOP = (n) => '$' + Math.round(Number(n || 0)).toLocaleString('es-CO');
+    const todayISO = () => new Date().toISOString().split('T')[0];
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function setSyncStatus(text, colorClass) {
+      const b = document.getElementById('syncBadge');
+      b.textContent = text;
+      b.className = `text-[11px] font-medium px-2 py-0.5 rounded-full ${colorClass}`;
+    }
+
+    // Autenticación Firebase REST API
+    async function loginWithFirebase() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const inputKey = document.getElementById('loginApiKey').value.trim();
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+
+      if (inputKey) {
+        apiKey = inputKey;
+        localStorage.setItem('cuotapp_api_key', apiKey);
+      }
+      if (!apiKey) {
+        errEl.textContent = 'Abre "Clave API Web de Firebase" y pega tu API Key.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!email || !password) {
+        errEl.textContent = 'Ingresa tu correo y contraseña.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('loginBtn');
+      btn.textContent = 'Verificando...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, returnSecureToken: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'Credenciales inválidas');
+
+        authSession = {
+          email: data.email,
+          idToken: data.idToken,
+          refreshToken: data.refreshToken,
+          expiresAt: Date.now() + (Number(data.expiresIn || 3600) - 120) * 1000
+        };
+        localStorage.setItem('cuotapp_auth', JSON.stringify(authSession));
+        enterApp();
+      } catch (e) {
+        errEl.textContent = 'Error: Correo, contraseña o API Key incorrectos.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.textContent = 'Iniciar Sesión';
+        btn.disabled = false;
+      }
+    }
+
+    async function getValidToken() {
+      if (!authSession || !apiKey) return null;
+      if (Date.now() < authSession.expiresAt) return authSession.idToken;
+      try {
+        const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(authSession.refreshToken)}`
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error('Refresh failed');
+        authSession.idToken = data.id_token;
+        authSession.refreshToken = data.refresh_token;
+        authSession.expiresAt = Date.now() + (Number(data.expires_in || 3600) - 120) * 1000;
+        localStorage.setItem('cuotapp_auth', JSON.stringify(authSession));
+        return authSession.idToken;
+      } catch (e) {
+        logoutFirebase();
+        return null;
+      }
+    }
+
+    function logoutFirebase() {
+      authSession = null;
+      localStorage.removeItem('cuotapp_auth');
+      if (syncTimer) clearInterval(syncTimer);
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function enterApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('userEmailLabel').textContent = authSession.email;
+      renderClients();
+      pullFromCloud(true);
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => pullFromCloud(true), 15000);
+    }
+
+    async function pushToCloud() {
+      const token = await getValidToken();
+      if (!token) return;
+      try {
+        setSyncStatus('Guardando...', 'bg-amber-500/20 text-amber-300');
+        const url = `${FIREBASE_DB_URL}/cuotapp_data.json?auth=${token}`;
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ updatedAt: new Date().toISOString(), updatedBy: authSession.email, clients })
+        });
+        if (!res.ok) throw new Error('Permiso denegado');
+        setSyncStatus('🔒 Nube protegida', 'bg-emerald-500/20 text-emerald-300');
+      } catch (e) {
+        setSyncStatus('⚠️ Error permiso', 'bg-rose-500/20 text-rose-300');
+      }
+    }
+
+    async function pullFromCloud(silent = false) {
+      const token = await getValidToken();
+      if (!token) return;
+      try {
+        const url = `${FIREBASE_DB_URL}/cuotapp_data.json?auth=${token}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Permiso denegado');
+        const data = await res.json();
+        if (data && Array.isArray(data.clients)) {
+          clients = data.clients;
+          localStorage.setItem('cuotapp_clients', JSON.stringify(clients));
+          renderClients();
+          setSyncStatus('🔒 Nube protegida', 'bg-emerald-500/20 text-emerald-300');
+        } else if (clients.length > 0) {
+          await pushToCloud();
+        }
+      } catch (e) {
+        setSyncStatus('⚠️ Error permiso', 'bg-rose-500/20 text-rose-300');
+      }
+    }
+
+    async function persistData() {
+      localStorage.setItem('cuotapp_clients', JSON.stringify(clients));
+      renderClients();
+      await pushToCloud();
+    }
+
+    function getTrafficLight(client) {
+      if (client.honorarios > 0 && client.debe <= 0) {
+        return { code: 'PAID', badge: '✅ Paz y Salvo', cls: 'bg-slate-100 text-slate-700', days: 0 };
+      }
+      if (!client.lastPaymentDate) {
+        return { code: 'RED', badge: '🔴 Sin pagos', cls: 'bg-rose-100 text-rose-700', days: 999 };
+      }
+      const last = new Date(client.lastPaymentDate + 'T00:00:00');
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const diffDays = Math.floor((now - last) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 30) {
+        return { code: 'GREEN', badge: `🟢 Al día (${diffDays}d)`, cls: 'bg-emerald-100 text-emerald-700', days: diffDays };
+      } else if (diffDays < 60) {
+        return { code: 'YELLOW', badge: `🟡 ${diffDays} días`, cls: 'bg-amber-100 text-amber-800', days: diffDays };
+      } else {
+        return { code: 'RED', badge: `🔴 ${diffDays} días`, cls: 'bg-rose-100 text-rose-700', days: diffDays };
+      }
+    }
+
+    function recalculateClient(client) {
+      client.payments.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      client.totalPagos = client.payments.reduce((acc, p) => acc + Number(p.amount || 0), 0);
+      client.debe = Math.max(0, Number(client.honorarios || 0) - client.totalPagos);
+      const dated = client.payments.filter(p => p.date);
+      if (dated.length > 0) {
+        const last = dated[dated.length - 1];
+        client.lastPaymentDate = last.date;
+        client.lastPaymentAmount = Number(last.amount);
+        client.paymentDay = Number(last.date.split('-')[2]);
+      } else if (client.payments.length > 0) {
+        client.lastPaymentAmount = Number(client.payments[client.payments.length - 1].amount);
+      }
+    }
+
+    function setFilter(flt) {
+      currentFilter = flt;
+      document.querySelectorAll('.flt-btn').forEach(b => b.classList.remove('ring-2', 'ring-indigo-500'));
+      document.getElementById('flt-' + flt).classList.add('ring-2', 'ring-indigo-500');
+      renderClients();
+    }
+
+    function renderClients() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      let totHon = 0, totPag = 0, totDebe = 0;
+      clients.forEach(c => {
+        totHon += Number(c.honorarios || 0);
+        totPag += Number(c.totalPagos || 0);
+        totDebe += Number(c.debe || 0);
+      });
+      document.getElementById('statHonorarios').textContent = fmtCOP(totHon);
+      document.getElementById('statPagado').textContent = fmtCOP(totPag);
+      document.getElementById('statDebe').textContent = fmtCOP(totDebe);
+
+      const filtered = clients.filter(c => {
+        const matchName = c.name.toLowerCase().includes(q);
+        const tl = getTrafficLight(c);
+        const matchFlt = currentFilter === 'ALL' || tl.code === currentFilter;
+        return matchName && matchFlt;
+      });
+
+      const list = document.getElementById('clientList');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-xs text-slate-500 border border-slate-200">No hay clientes para mostrar. Importa tu Excel o crea uno nuevo.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(c => {
+        const tl = getTrafficLight(c);
+        const pct = c.honorarios > 0 ? Math.min(100, Math.round((c.totalPagos / c.honorarios) * 100)) : 0;
+        const payDay = c.lastPaymentDate ? Number(c.lastPaymentDate.split('-')[2]) : '-';
+        return `
+          <div onclick="openDetail(${c.id})" class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 active:scale-[0.99] transition cursor-pointer">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-slate-800 leading-snug">${c.name}</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  Día cobro: <b>${payDay}</b> · Últ. cuota: <b>${fmtCOP(c.lastPaymentAmount)}</b>
+                </p>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${tl.cls}">${tl.badge}</span>
+            </div>
+            <div class="mt-2.5">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-500">Pagado: <b class="text-emerald-600">${fmtCOP(c.totalPagos)}</b> (${pct}%)</span>
+                <span class="text-slate-500">Debe: <b class="text-rose-600">${fmtCOP(c.debe)}</b></span>
+              </div>
+              <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div class="bg-emerald-500 h-full rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openNewClientModal() {
+      document.getElementById('ncName').value = '';
+      document.getElementById('ncHonorarios').value = '';
+      document.getElementById('ncInicial').value = '0';
+      document.getElementById('ncDate').value = todayISO();
+      updateNewClientPreview();
+      openModal('newClientModal');
+    }
+
+    function updateNewClientPreview() {
+      const ini = Number(document.getElementById('ncInicial').value || 0);
+      const dt = document.getElementById('ncDate').value || todayISO();
+      document.getElementById('ncPreviewDay').textContent = 'Día ' + Number(dt.split('-')[2]);
+      document.getElementById('ncPreviewQuota').textContent = fmtCOP(ini);
+    }
+
+    async function saveNewClient() {
+      const name = document.getElementById('ncName').value.trim().toUpperCase();
+      const honorarios = Number(document.getElementById('ncHonorarios').value || 0);
+      const inicial = Number(document.getElementById('ncInicial').value || 0);
+      const date = document.getElementById('ncDate').value || todayISO();
+      if (!name || honorarios <= 0) return alert('Ingresa nombre completo y valor de honorarios.');
+
+      const payments = [];
+      if (inicial > 0) payments.push({ date, amount: inicial, type: 'Cuota Inicial', note: '' });
+      const newClient = {
+        id: Date.now(), name, honorarios, totalPagos: 0, debe: honorarios,
+        lastPaymentDate: inicial > 0 ? date : null, lastPaymentAmount: inicial, payments
+      };
+      recalculateClient(newClient);
+      clients.unshift(newClient);
+      closeModal('newClientModal');
+      await persistData();
+    }
+
+    function openQuickPaymentModal(preselectId = null) {
+      if (clients.length === 0) return alert('Primero registra o importa al menos un cliente.');
+      const sel = document.getElementById('payClientSelect');
+      sel.innerHTML = clients.map(c => `<option value="${c.id}">${c.name} (Debe: ${fmtCOP(c.debe)})</option>`).join('');
+      if (preselectId) sel.value = preselectId;
+      document.getElementById('payDate').value = todayISO();
+      onSelectPayClient();
+      openModal('paymentModal');
+    }
+
+    function onSelectPayClient() {
+      const id = Number(document.getElementById('payClientSelect').value);
+      const c = clients.find(x => x.id === id);
+      if (c) document.getElementById('payAmount').value = c.lastPaymentAmount || '';
+    }
+
+    async function savePayment() {
+      const id = Number(document.getElementById('payClientSelect').value);
+      const amount = Number(document.getElementById('payAmount').value || 0);
+      const date = document.getElementById('payDate').value || todayISO();
+      const type = document.getElementById('payType').value;
+      if (amount <= 0) return alert('Ingresa un valor válido.');
+
+      const c = clients.find(x => x.id === id);
+      c.payments.push({ date, amount, type, note: '' });
+      recalculateClient(c);
+      closeModal('paymentModal');
+      await persistData();
+    }
+
+    function openDetail(id) {
+      const c = clients.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('detName').textContent = c.name;
+      const day = c.lastPaymentDate ? Number(c.lastPaymentDate.split('-')[2]) : '-';
+      document.getElementById('detMeta').textContent = `Día de pago mensual: ${day} · Última cuota: ${fmtCOP(c.lastPaymentAmount)}`;
+      document.getElementById('detSummary').innerHTML = `
+        <div><span class="text-slate-500 block">Honorarios</span><b>${fmtCOP(c.honorarios)}</b></div>
+        <div><span class="text-slate-500 block">Pagado</span><b class="text-emerald-600">${fmtCOP(c.totalPagos)}</b></div>
+        <div><span class="text-slate-500 block">Saldo Debe</span><b class="text-rose-600">${fmtCOP(c.debe)}</b></div>
+      `;
+      document.getElementById('detPayments').innerHTML = c.payments.length === 0
+        ? `<p class="text-xs text-slate-400">Sin abonos registrados.</p>`
+        : [...c.payments].reverse().map(p => `
+            <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-lg text-xs border border-slate-100">
+              <div>
+                <span class="font-semibold text-slate-700">${p.date || 'Sin fecha'}</span>
+                <span class="text-slate-400 ml-1">(${p.type})</span>
+              </div>
+              <span class="font-bold text-emerald-600">${fmtCOP(p.amount)}</span>
+            </div>
+          `).join('');
+
+      document.getElementById('detAddPayBtn').onclick = () => { closeModal('detailModal'); openQuickPaymentModal(c.id); };
+      document.getElementById('detWaBtn').onclick = () => {
+        const msg = `Hola *${c.name}*, compartimos el estado de tus honorarios:\n• Total pactado: ${fmtCOP(c.honorarios)}\n• Total abonado: ${fmtCOP(c.totalPagos)}\n• Saldo pendiente: *${fmtCOP(c.debe)}*\n• Último pago: ${c.lastPaymentDate || 'N/A'} (${fmtCOP(c.lastPaymentAmount)})`;
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+      };
+      openModal('detailModal');
+    }
+
+    function importExcel(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+        const wsP = wb.Sheets['PRINCIPAL'];
+        if (!wsP) return alert('No se encontró la hoja PRINCIPAL en el Excel.');
+        const rows = XLSX.utils.sheet_to_json(wsP, { header: 1 });
+        const imported = [];
+
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || !r[0]) continue;
+          const name = String(r[0]).trim();
+          const honorarios = Number(r[1] || 0);
+          let totalPagos = Number(r[2] || 0);
+          let debe = r[3] !== undefined && r[3] !== null ? Number(r[3]) : (honorarios - totalPagos);
+
+          const sheetName = wb.SheetNames.find(s => s !== 'PRINCIPAL' && (s.trim().toUpperCase() === name.toUpperCase() || name.toUpperCase().startsWith(s.trim().toUpperCase().slice(0, 25))));
+          const payments = [];
+          if (sheetName) {
+            const cRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1 });
+            cRows.forEach(cr => {
+              if (!cr || cr[1] === undefined || cr[1] === null) return;
+              if (!cr[0] && typeof cr[1] === 'number') return;
+              const amt = Number(cr[1]);
+              if (!isNaN(amt) && amt > 0) {
+                let dtStr = null, note = '';
+                if (cr[0] instanceof Date && !isNaN(cr[0])) dtStr = cr[0].toISOString().split('T')[0];
+                else if (typeof cr[0] === 'string') note = cr[0].trim();
+                payments.push({
+                  date: dtStr, amount: amt,
+                  type: note.toLowerCase().includes('referido') ? 'Referido' : (payments.length === 0 ? 'Cuota Inicial' : 'Abono'),
+                  note
+                });
+              }
+            });
+          }
+
+          const clientObj = {
+            id: i, name, honorarios, totalPagos, debe,
+            lastPaymentDate: r[4] instanceof Date && !isNaN(r[4]) ? r[4].toISOString().split('T')[0] : null,
+            lastPaymentAmount: payments.length > 0 ? payments[payments.length - 1].amount : 0,
+            payments
+          };
+          if (payments.length > 0) recalculateClient(clientObj);
+          imported.push(clientObj);
+        }
+
+        clients = imported;
+        closeModal('excelModal');
+        await persistData();
+        alert(`✅ Se importaron ${clients.length} clientes correctamente.`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportExcel() {
+      const wb = XLSX.utils.book_new();
+      const principalData = [['CLIENTES', 'HONORARIOS', 'TOTAL PAGOS', 'DEBE', 'PAGO ULTIMO MES']];
+      clients.forEach(c => principalData.push([c.name, c.honorarios, c.totalPagos, c.debe, c.lastPaymentDate || '']));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(principalData), 'PRINCIPAL');
+      clients.forEach(c => {
+        if (c.payments.length > 0) {
+          const sheetRows = c.payments.map(p => [p.date || p.type, p.amount]);
+          sheetRows.push(['TOTAL', c.totalPagos]);
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheetRows), c.name.slice(0, 30));
+        }
+      });
+      XLSX.writeFile(wb, `Control_finanzas_actualizado_${todayISO()}.xlsx`);
+    }
+
+    // Arranque
+    if (apiKey) document.getElementById('loginApiKey').value = apiKey;
+    if (authSession && apiKey) enterApp();
+  </script>
+</body>
+</html>
