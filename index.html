@@ -123,7 +123,7 @@
   </div>
 
   <!-- MODAL: Excel Import/Export -->
-  <div id="excelModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+  <div id="excelModal" class="app-modal hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4">
       <div class="flex justify-between items-center">
         <h2 class="text-base font-bold">📊 Gestión de Excel (.xlsx)</h2>
@@ -141,7 +141,7 @@
   </div>
 
   <!-- MODAL: Nuevo Cliente -->
-  <div id="newClientModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+  <div id="newClientModal" class="app-modal hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
         <h2 class="text-base font-bold">👤 Nuevo Cliente</h2>
@@ -176,8 +176,49 @@
     </div>
   </div>
 
+  <!-- MODAL: Editar Cliente -->
+  <div id="editClientModal" class="app-modal hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-bold">✏️ Editar Información del Cliente</h2>
+        <button onclick="closeModal('editClientModal')" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <input id="ecClientId" type="hidden" />
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre completo *</label>
+        <input id="ecName" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Valor total de honorarios ($) *</label>
+        <input id="ecHonorarios" type="number" placeholder="Ej. 8000000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha último pago</label>
+          <input id="ecLastDate" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Valor última cuota ($)</label>
+          <input id="ecLastAmount" type="number" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div id="ecNoPaymentsBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+        <p class="text-[11px] text-amber-800 font-medium">
+          Este cliente tiene abonos acumulados sin historial detallado. Puedes ajustar el total abonado o registrar sus pagos uno a uno desde la ficha.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Total abonado acumulado ($)</label>
+          <input id="ecManualPaid" type="number" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+        </div>
+      </div>
+      <button onclick="saveEditClient()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl text-sm">
+        Guardar Cambios
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL: Registrar Pago -->
-  <div id="paymentModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+  <div id="paymentModal" class="app-modal hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3">
       <div class="flex justify-between items-center">
         <h2 class="text-base font-bold">💵 Registrar Pago</h2>
@@ -211,22 +252,58 @@
     </div>
   </div>
 
+  <!-- MODAL: Editar Pago -->
+  <div id="editPaymentModal" class="app-modal hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-bold">✏️ Modificar Pago</h2>
+        <button onclick="closeModal('editPaymentModal')" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <input id="epClientId" type="hidden" />
+      <input id="epPaymentIndex" type="hidden" />
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Valor pagado ($) *</label>
+          <input id="epAmount" type="number" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha del pago</label>
+          <input id="epDate" type="date" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Concepto</label>
+        <select id="epType" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <option value="Abono">Abono mensual</option>
+          <option value="Referido">Descuento / Bono Referido</option>
+          <option value="Cuota Inicial">Cuota Inicial</option>
+        </select>
+      </div>
+      <button onclick="saveEditPayment()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl text-sm">
+        Actualizar Pago
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL: Detalle de Cliente -->
-  <div id="detailModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
+  <div id="detailModal" class="app-modal hidden fixed inset-0 bg-black/50 z-40 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-start">
+      <div class="flex justify-between items-start gap-2">
         <div>
           <h2 id="detName" class="text-base font-bold"></h2>
           <p id="detMeta" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <button onclick="closeModal('detailModal')" class="text-slate-400 text-xl">&times;</button>
+        <button onclick="closeModal('detailModal')" class="text-slate-400 text-xl leading-none px-1">&times;</button>
       </div>
       <div id="detSummary" class="grid grid-cols-3 gap-2 text-center bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs"></div>
       <div>
-        <h3 class="text-xs font-bold text-slate-700 mb-2">Historial de Pagos</h3>
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-xs font-bold text-slate-700">Historial de Pagos</h3>
+          <span id="detPayCount" class="text-[11px] text-slate-400"></span>
+        </div>
         <div id="detPayments" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
       </div>
-      <div class="flex gap-2 pt-2">
+      <div class="flex gap-2 pt-1">
         <button id="detAddPayBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl text-xs">
           + Registrar Abono
         </button>
@@ -234,9 +311,14 @@
           📲 Estado WhatsApp
         </button>
       </div>
-      <button id="detDelClientBtn" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold py-2.5 rounded-xl text-xs transition">
-        🗑️ Eliminar Cliente
-      </button>
+      <div class="flex gap-2">
+        <button id="detEditClientBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold py-2.5 rounded-xl text-xs transition">
+          ✏️ Editar Cliente
+        </button>
+        <button id="detDelClientBtn" class="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold py-2.5 rounded-xl text-xs transition">
+          🗑️ Eliminar Cliente
+        </button>
+      </div>
     </div>
   </div>
 
@@ -244,7 +326,38 @@
     const FIREBASE_DB_URL = 'https://cuotapp-273ca-default-rtdb.firebaseio.com';
     const DEFAULT_WEB_API_KEY = '';
 
-    let clients = JSON.parse(localStorage.getItem('cuotapp_clients') || '[]');
+    function normalizeClient(raw, idx = 0) {
+      const c = Object.assign({}, raw || {});
+      c.id = (c.id !== undefined && c.id !== null && String(c.id).trim() !== '')
+        ? String(c.id)
+        : `cli_${idx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      c.name = String(c.name || 'SIN NOMBRE').trim().toUpperCase();
+      c.honorarios = Number(c.honorarios || 0);
+      c.payments = Array.isArray(c.payments)
+        ? c.payments.filter(Boolean).map(p => ({
+            date: p.date || null,
+            amount: Number(p.amount || 0),
+            type: p.type || 'Abono',
+            note: p.note || ''
+          }))
+        : [];
+      recalculateClient(c);
+      return c;
+    }
+
+    function normalizeClientList(list) {
+      const seen = new Set();
+      return (Array.isArray(list) ? list : []).filter(Boolean).map((item, idx) => {
+        const c = normalizeClient(item, idx);
+        if (seen.has(c.id)) {
+          c.id = `${c.id}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+        }
+        seen.add(c.id);
+        return c;
+      });
+    }
+
+    let clients = normalizeClientList(JSON.parse(localStorage.getItem('cuotapp_clients') || '[]'));
     let authSession = JSON.parse(localStorage.getItem('cuotapp_auth') || 'null');
     let apiKey = localStorage.getItem('cuotapp_api_key') || DEFAULT_WEB_API_KEY;
     let currentFilter = 'ALL';
@@ -252,6 +365,24 @@
 
     const fmtCOP = (n) => '$' + Math.round(Number(n || 0)).toLocaleString('es-CO');
     const todayISO = () => new Date().toISOString().split('T')[0];
+
+    function formatMonthYear(isoDate) {
+      if (!isoDate || !String(isoDate).includes('-')) return 'Sin fecha';
+      const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      const parts = String(isoDate).split('-');
+      const y = parts[0];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      if (isNaN(mIdx) || mIdx < 0 || mIdx > 11) return isoDate;
+      return `${months[mIdx]} ${y}`;
+    }
+
+    function findClient(id) {
+      return clients.find(x => String(x.id) === String(id));
+    }
+
+    function isAnyModalOpen() {
+      return Array.from(document.querySelectorAll('.app-modal')).some(el => !el.classList.contains('hidden'));
+    }
 
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
@@ -350,7 +481,9 @@
       renderClients();
       pullFromCloud(true);
       if (syncTimer) clearInterval(syncTimer);
-      syncTimer = setInterval(() => pullFromCloud(true), 15000);
+      syncTimer = setInterval(() => {
+        if (!isAnyModalOpen()) pullFromCloud(true);
+      }, 15000);
     }
 
     async function pushToCloud() {
@@ -380,7 +513,7 @@
         if (!res.ok) throw new Error('Permiso denegado');
         const data = await res.json();
         if (data && Array.isArray(data.clients)) {
-          clients = data.clients;
+          clients = normalizeClientList(data.clients);
           localStorage.setItem('cuotapp_clients', JSON.stringify(clients));
           renderClients();
           setSyncStatus('🔒 Nube protegida', 'bg-emerald-500/20 text-emerald-300');
@@ -393,6 +526,7 @@
     }
 
     async function persistData() {
+      clients = normalizeClientList(clients);
       localStorage.setItem('cuotapp_clients', JSON.stringify(clients));
       renderClients();
       await pushToCloud();
@@ -419,24 +553,48 @@
     }
 
     function recalculateClient(client) {
+      if (!Array.isArray(client.payments)) client.payments = [];
       client.payments.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      client.totalPagos = client.payments.reduce((acc, p) => acc + Number(p.amount || 0), 0);
-      client.debe = Math.max(0, Number(client.honorarios || 0) - client.totalPagos);
-      const dated = client.payments.filter(p => p.date);
-      if (dated.length > 0) {
-        const last = dated[dated.length - 1];
-        client.lastPaymentDate = last.date;
-        client.lastPaymentAmount = Number(last.amount);
-        client.paymentDay = Number(last.date.split('-')[2]);
-      } else if (client.payments.length > 0) {
-        client.lastPaymentDate = null;
-        client.lastPaymentAmount = Number(client.payments[client.payments.length - 1].amount);
-        client.paymentDay = null;
+      if (client.payments.length > 0) {
+        client.totalPagos = client.payments.reduce((acc, p) => acc + Number(p.amount || 0), 0);
+        client.debe = Math.max(0, Number(client.honorarios || 0) - client.totalPagos);
+        const dated = client.payments.filter(p => p.date);
+        if (dated.length > 0) {
+          const last = dated[dated.length - 1];
+          client.lastPaymentDate = last.date;
+          client.lastPaymentAmount = Number(last.amount);
+          client.paymentDay = Number(last.date.split('-')[2]);
+        } else {
+          client.lastPaymentDate = client.lastPaymentDate || null;
+          client.lastPaymentAmount = Number(client.payments[client.payments.length - 1].amount || client.lastPaymentAmount || 0);
+          client.paymentDay = client.lastPaymentDate ? Number(client.lastPaymentDate.split('-')[2]) : null;
+        }
       } else {
-        client.lastPaymentDate = null;
-        client.lastPaymentAmount = 0;
-        client.paymentDay = null;
+        client.totalPagos = Number(client.totalPagos || 0);
+        client.debe = Math.max(0, Number(client.honorarios || 0) - client.totalPagos);
+        client.lastPaymentDate = client.lastPaymentDate || null;
+        client.lastPaymentAmount = Number(client.lastPaymentAmount || 0);
+        client.paymentDay = client.lastPaymentDate ? Number(client.lastPaymentDate.split('-')[2]) : null;
       }
+    }
+
+    function getPaymentBreakdown(client) {
+      let cuotaInicial = 0;
+      let abonosMensuales = 0;
+      let abonosReferidos = 0;
+      const list = Array.isArray(client.payments) ? client.payments : [];
+      if (list.length > 0) {
+        list.forEach(p => {
+          const amt = Number(p.amount || 0);
+          const t = (p.type || '').toLowerCase();
+          if (t.includes('inicial')) cuotaInicial += amt;
+          else if (t.includes('referido')) abonosReferidos += amt;
+          else abonosMensuales += amt;
+        });
+      } else if (Number(client.totalPagos || 0) > 0) {
+        abonosMensuales = Number(client.totalPagos || 0);
+      }
+      return { cuotaInicial, abonosMensuales, abonosReferidos };
     }
 
     function setFilter(flt) {
@@ -475,21 +633,33 @@
         const tl = getTrafficLight(c);
         const pct = c.honorarios > 0 ? Math.min(100, Math.round((c.totalPagos / c.honorarios) * 100)) : 0;
         const payDay = c.lastPaymentDate ? Number(c.lastPaymentDate.split('-')[2]) : '-';
+        const sinHonBadge = c.honorarios <= 0
+          ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">⚠️ Sin honorarios</span>`
+          : '';
         return `
-          <div onclick="openDetail(${c.id})" class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 active:scale-[0.99] transition cursor-pointer">
+          <div data-client-id="${encodeURIComponent(c.id)}" class="client-card bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 active:scale-[0.99] transition cursor-pointer">
             <div class="flex justify-between items-start gap-2">
-              <div>
-                <h3 class="font-bold text-sm text-slate-800 leading-snug">${c.name}</h3>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-bold text-sm text-slate-800 leading-snug break-words">${c.name}</h3>
                 <p class="text-[11px] text-slate-500 mt-0.5">
                   Día cobro: <b>${payDay}</b> · Últ. cuota: <b>${fmtCOP(c.lastPaymentAmount)}</b>
                 </p>
               </div>
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${tl.cls}">${tl.badge}</span>
+              <div class="flex flex-col items-end gap-1 shrink-0">
+                <div class="flex items-center gap-1">
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${tl.cls}">${tl.badge}</span>
+                  <button type="button" data-edit-id="${encodeURIComponent(c.id)}" title="Editar cliente"
+                    class="quick-edit-btn bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 px-2 py-1 rounded-lg text-xs transition">
+                    ✏️
+                  </button>
+                </div>
+                ${sinHonBadge}
+              </div>
             </div>
             <div class="mt-2.5">
               <div class="flex justify-between text-xs mb-1">
                 <span class="text-slate-500">Pagado: <b class="text-emerald-600">${fmtCOP(c.totalPagos)}</b> (${pct}%)</span>
-                <span class="text-slate-500">Debe: <b class="text-rose-600">${fmtCOP(c.debe)}</b></span>
+                <span class="text-slate-500">Hon: <b>${fmtCOP(c.honorarios)}</b> · Debe: <b class="text-rose-600">${fmtCOP(c.debe)}</b></span>
               </div>
               <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div class="bg-emerald-500 h-full rounded-full" style="width:${pct}%"></div>
@@ -499,6 +669,22 @@
         `;
       }).join('');
     }
+
+    // Delegación de eventos segura en la lista de clientes (evita problemas con comillas o caracteres especiales)
+    document.getElementById('clientList').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('.quick-edit-btn');
+      if (editBtn) {
+        e.stopPropagation();
+        const id = decodeURIComponent(editBtn.getAttribute('data-edit-id'));
+        openEditClientModal(id);
+        return;
+      }
+      const card = e.target.closest('.client-card');
+      if (card) {
+        const id = decodeURIComponent(card.getAttribute('data-client-id'));
+        openDetail(id);
+      }
+    });
 
     function openNewClientModal() {
       document.getElementById('ncName').value = '';
@@ -525,73 +711,182 @@
 
       const payments = [];
       if (inicial > 0) payments.push({ date, amount: inicial, type: 'Cuota Inicial', note: '' });
-      const newClient = {
-        id: Date.now(), name, honorarios, totalPagos: 0, debe: honorarios,
+      const newClient = normalizeClient({
+        id: 'cli_' + Date.now(), name, honorarios, totalPagos: 0, debe: honorarios,
         lastPaymentDate: inicial > 0 ? date : null, lastPaymentAmount: inicial, payments
-      };
-      recalculateClient(newClient);
+      });
       clients.unshift(newClient);
       closeModal('newClientModal');
       await persistData();
+    }
+
+    function openEditClientModal(clientId) {
+      const c = findClient(clientId);
+      if (!c) return;
+      document.getElementById('ecClientId').value = c.id;
+      document.getElementById('ecName').value = c.name;
+      document.getElementById('ecHonorarios').value = c.honorarios || '';
+      document.getElementById('ecLastDate').value = c.lastPaymentDate || '';
+      document.getElementById('ecLastAmount').value = c.lastPaymentAmount || '';
+
+      const noPayBox = document.getElementById('ecNoPaymentsBox');
+      if (!Array.isArray(c.payments) || c.payments.length === 0) {
+        noPayBox.classList.remove('hidden');
+        document.getElementById('ecManualPaid').value = c.totalPagos || 0;
+      } else {
+        noPayBox.classList.add('hidden');
+        document.getElementById('ecManualPaid').value = 0;
+      }
+      openModal('editClientModal');
+    }
+
+    async function saveEditClient() {
+      const id = document.getElementById('ecClientId').value;
+      const name = document.getElementById('ecName').value.trim().toUpperCase();
+      const honorarios = Number(document.getElementById('ecHonorarios').value || 0);
+      const lastDateInput = document.getElementById('ecLastDate').value || null;
+      const lastAmountInput = Number(document.getElementById('ecLastAmount').value || 0);
+
+      if (!name) return alert('Ingresa el nombre completo del cliente.');
+      if (honorarios < 0) return alert('El valor de honorarios no puede ser negativo.');
+
+      const c = findClient(id);
+      if (!c) return;
+      c.name = name;
+      c.honorarios = honorarios;
+
+      if (!Array.isArray(c.payments) || c.payments.length === 0) {
+        const manualPaid = Math.max(0, Number(document.getElementById('ecManualPaid').value || 0));
+        c.totalPagos = manualPaid;
+        c.lastPaymentDate = lastDateInput;
+        c.lastPaymentAmount = lastAmountInput;
+      } else {
+        // Si tiene pagos registrados pero el último no tenía fecha o el usuario la corrigió:
+        if (lastDateInput) {
+          c.lastPaymentDate = lastDateInput;
+          const lastP = c.payments[c.payments.length - 1];
+          if (lastP && !lastP.date) lastP.date = lastDateInput;
+        }
+        if (lastAmountInput > 0) {
+          c.lastPaymentAmount = lastAmountInput;
+        }
+      }
+
+      recalculateClient(c);
+      if ((!Array.isArray(c.payments) || c.payments.length === 0)) {
+        if (lastDateInput) {
+          c.lastPaymentDate = lastDateInput;
+          c.paymentDay = Number(lastDateInput.split('-')[2]);
+        }
+        if (lastAmountInput >= 0) c.lastPaymentAmount = lastAmountInput;
+      }
+
+      closeModal('editClientModal');
+      await persistData();
+      if (!document.getElementById('detailModal').classList.contains('hidden')) {
+        openDetail(c.id);
+      }
     }
 
     function openQuickPaymentModal(preselectId = null) {
       if (clients.length === 0) return alert('Primero registra o importa al menos un cliente.');
       const sel = document.getElementById('payClientSelect');
       sel.innerHTML = clients.map(c => `<option value="${c.id}">${c.name} (Debe: ${fmtCOP(c.debe)})</option>`).join('');
-      if (preselectId) sel.value = preselectId;
+      if (preselectId) sel.value = String(preselectId);
       document.getElementById('payDate').value = todayISO();
       onSelectPayClient();
       openModal('paymentModal');
     }
 
     function onSelectPayClient() {
-      const id = Number(document.getElementById('payClientSelect').value);
-      const c = clients.find(x => x.id === id);
+      const id = document.getElementById('payClientSelect').value;
+      const c = findClient(id);
       if (c) document.getElementById('payAmount').value = c.lastPaymentAmount || '';
     }
 
     async function savePayment() {
-      const id = Number(document.getElementById('payClientSelect').value);
+      const id = document.getElementById('payClientSelect').value;
       const amount = Number(document.getElementById('payAmount').value || 0);
       const date = document.getElementById('payDate').value || todayISO();
       const type = document.getElementById('payType').value;
       if (amount <= 0) return alert('Ingresa un valor válido.');
 
-      const c = clients.find(x => x.id === id);
+      const c = findClient(id);
+      if (!c) return;
+      if (!Array.isArray(c.payments)) c.payments = [];
       c.payments.push({ date, amount, type, note: '' });
       recalculateClient(c);
       closeModal('paymentModal');
       await persistData();
     }
 
+    function openEditPaymentModal(clientId, paymentIndex) {
+      const c = findClient(clientId);
+      if (!c || !Array.isArray(c.payments) || !c.payments[paymentIndex]) return;
+      const p = c.payments[paymentIndex];
+      document.getElementById('epClientId').value = c.id;
+      document.getElementById('epPaymentIndex').value = paymentIndex;
+      document.getElementById('epAmount').value = p.amount;
+      document.getElementById('epDate').value = p.date || '';
+      const sel = document.getElementById('epType');
+      sel.value = ['Abono', 'Referido', 'Cuota Inicial'].includes(p.type) ? p.type : 'Abono';
+      openModal('editPaymentModal');
+    }
+
+    async function saveEditPayment() {
+      const id = document.getElementById('epClientId').value;
+      const idx = Number(document.getElementById('epPaymentIndex').value);
+      const amount = Number(document.getElementById('epAmount').value || 0);
+      const date = document.getElementById('epDate').value || null;
+      const type = document.getElementById('epType').value;
+      if (amount <= 0) return alert('Ingresa un valor válido mayor a $0.');
+
+      const c = findClient(id);
+      if (!c || !c.payments[idx]) return;
+      c.payments[idx] = { ...c.payments[idx], amount, date, type };
+      recalculateClient(c);
+      closeModal('editPaymentModal');
+      await persistData();
+      openDetail(c.id);
+    }
+
     async function deletePayment(clientId, paymentIndex) {
-      const c = clients.find(x => x.id === clientId);
-      if (!c || !c.payments[paymentIndex]) return;
+      const c = findClient(clientId);
+      if (!c || !Array.isArray(c.payments) || !c.payments[paymentIndex]) return;
       const p = c.payments[paymentIndex];
       const ok = confirm(`¿Eliminar este pago de ${fmtCOP(p.amount)} (${p.date || p.type})?\n\nEl saldo del cliente y la nube se recalcularán automáticamente.`);
       if (!ok) return;
 
       c.payments.splice(paymentIndex, 1);
-      recalculateClient(c);
+      if (c.payments.length === 0) {
+        c.totalPagos = 0;
+        c.debe = c.honorarios;
+        c.lastPaymentDate = null;
+        c.lastPaymentAmount = 0;
+        c.paymentDay = null;
+      } else {
+        recalculateClient(c);
+      }
       await persistData();
-      openDetail(clientId);
+      openDetail(c.id);
     }
 
     async function deleteClient(clientId) {
-      const c = clients.find(x => x.id === clientId);
+      const c = findClient(clientId);
       if (!c) return;
       const ok = confirm(`¿Eliminar definitivamente al cliente "${c.name}" y todo su historial de pagos?\n\nEsta acción no se puede deshacer.`);
       if (!ok) return;
 
-      clients = clients.filter(x => x.id !== clientId);
+      clients = clients.filter(x => String(x.id) !== String(clientId));
       closeModal('detailModal');
       await persistData();
     }
 
     function openDetail(id) {
-      const c = clients.find(x => x.id === id);
+      const c = findClient(id);
       if (!c) return;
+      if (!Array.isArray(c.payments)) c.payments = [];
+
       document.getElementById('detName').textContent = c.name;
       const day = c.lastPaymentDate ? Number(c.lastPaymentDate.split('-')[2]) : '-';
       document.getElementById('detMeta').textContent = `Día de pago mensual: ${day} · Última cuota: ${fmtCOP(c.lastPaymentAmount)}`;
@@ -601,32 +896,61 @@
         <div><span class="text-slate-500 block">Saldo Debe</span><b class="text-rose-600">${fmtCOP(c.debe)}</b></div>
       `;
 
+      const payContainer = document.getElementById('detPayments');
+      document.getElementById('detPayCount').textContent = c.payments.length > 0 ? `${c.payments.length} registro(s)` : '';
       if (c.payments.length === 0) {
-        document.getElementById('detPayments').innerHTML = `<p class="text-xs text-slate-400">Sin abonos registrados.</p>`;
+        payContainer.innerHTML = `<p class="text-xs text-slate-400">Sin abonos detallados registrados.</p>`;
       } else {
         const items = c.payments.map((p, idx) => ({ p, idx })).reverse();
-        document.getElementById('detPayments').innerHTML = items.map(({ p, idx }) => `
+        payContainer.innerHTML = items.map(({ p, idx }) => `
           <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-lg text-xs border border-slate-100">
             <div>
-              <span class="font-semibold text-slate-700">${p.date || 'Sin fecha'}</span>
+              <span class="font-semibold text-slate-700">${p.date || p.note || 'Sin fecha'}</span>
               <span class="text-slate-400 ml-1">(${p.type})</span>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-emerald-600">${fmtCOP(p.amount)}</span>
-              <button onclick="deletePayment(${c.id}, ${idx})" title="Eliminar pago"
-                class="text-rose-500 hover:text-rose-700 hover:bg-rose-100 px-1.5 py-0.5 rounded text-xs transition">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-emerald-600 mr-1">${fmtCOP(p.amount)}</span>
+              <button type="button" data-edit-pay="${idx}" title="Editar pago"
+                class="edit-pay-btn text-indigo-600 hover:bg-indigo-100 px-1.5 py-0.5 rounded text-xs transition">
+                ✏️
+              </button>
+              <button type="button" data-del-pay="${idx}" title="Eliminar pago"
+                class="del-pay-btn text-rose-500 hover:bg-rose-100 px-1.5 py-0.5 rounded text-xs transition">
                 🗑️
               </button>
             </div>
           </div>
         `).join('');
+
+        payContainer.querySelectorAll('.edit-pay-btn').forEach(btn => {
+          btn.onclick = () => openEditPaymentModal(c.id, Number(btn.getAttribute('data-edit-pay')));
+        });
+        payContainer.querySelectorAll('.del-pay-btn').forEach(btn => {
+          btn.onclick = () => deletePayment(c.id, Number(btn.getAttribute('data-del-pay')));
+        });
       }
 
       document.getElementById('detAddPayBtn').onclick = () => { closeModal('detailModal'); openQuickPaymentModal(c.id); };
       document.getElementById('detWaBtn').onclick = () => {
-        const msg = `Hola *${c.name}*, compartimos el estado de tus honorarios:\n• Total pactado: ${fmtCOP(c.honorarios)}\n• Total abonado: ${fmtCOP(c.totalPagos)}\n• Saldo pendiente: *${fmtCOP(c.debe)}*\n• Último pago: ${c.lastPaymentDate || 'N/A'} (${fmtCOP(c.lastPaymentAmount)})`;
-        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+        const b = getPaymentBreakdown(c);
+        const lastDateLabel = c.lastPaymentDate ? formatMonthYear(c.lastPaymentDate) : 'Sin pagos';
+        const lines = [
+          `Hola *${c.name}*, compartimos el estado de tus honorarios:`,
+          `• Total pactado: ${fmtCOP(c.honorarios)}`,
+          `• Cuota inicial: ${fmtCOP(b.cuotaInicial)}`,
+          `• Abonos mensuales: ${fmtCOP(b.abonosMensuales)}`
+        ];
+        if (b.abonosReferidos > 0) {
+          lines.push(`• Abonos por referidos: ${fmtCOP(b.abonosReferidos)}`);
+        }
+        lines.push(
+          `• Total abonado: ${fmtCOP(c.totalPagos)}`,
+          `• Saldo pendiente: *${fmtCOP(c.debe)}*`,
+          `• Último pago: ${lastDateLabel} (${fmtCOP(c.lastPaymentAmount)})`
+        );
+        window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
       };
+      document.getElementById('detEditClientBtn').onclick = () => openEditClientModal(c.id);
       document.getElementById('detDelClientBtn').onclick = () => deleteClient(c.id);
       openModal('detailModal');
     }
@@ -646,6 +970,7 @@
           const r = rows[i];
           if (!r || !r[0]) continue;
           const name = String(r[0]).trim();
+          if (name.toUpperCase() === 'TOTAL' || name.toUpperCase() === 'TOTALES') continue;
           const honorarios = Number(r[1] || 0);
           let totalPagos = Number(r[2] || 0);
           let debe = r[3] !== undefined && r[3] !== null ? Number(r[3]) : (honorarios - totalPagos);
@@ -657,6 +982,7 @@
             cRows.forEach(cr => {
               if (!cr || cr[1] === undefined || cr[1] === null) return;
               if (!cr[0] && typeof cr[1] === 'number') return;
+              if (typeof cr[0] === 'string' && cr[0].trim().toUpperCase().startsWith('TOTAL')) return;
               const amt = Number(cr[1]);
               if (!isNaN(amt) && amt > 0) {
                 let dtStr = null, note = '';
@@ -671,13 +997,12 @@
             });
           }
 
-          const clientObj = {
-            id: i, name, honorarios, totalPagos, debe,
+          const clientObj = normalizeClient({
+            id: `excel_${i}_${Date.now()}`, name, honorarios, totalPagos, debe,
             lastPaymentDate: r[4] instanceof Date && !isNaN(r[4]) ? r[4].toISOString().split('T')[0] : null,
             lastPaymentAmount: payments.length > 0 ? payments[payments.length - 1].amount : 0,
             payments
-          };
-          if (payments.length > 0) recalculateClient(clientObj);
+          }, i);
           imported.push(clientObj);
         }
 
@@ -695,7 +1020,7 @@
       clients.forEach(c => principalData.push([c.name, c.honorarios, c.totalPagos, c.debe, c.lastPaymentDate || '']));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(principalData), 'PRINCIPAL');
       clients.forEach(c => {
-        if (c.payments.length > 0) {
+        if (Array.isArray(c.payments) && c.payments.length > 0) {
           const sheetRows = c.payments.map(p => [p.date || p.type, p.amount]);
           sheetRows.push(['TOTAL', c.totalPagos]);
           XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheetRows), c.name.slice(0, 30));
