@@ -332,6 +332,7 @@
   <script>
     const FIREBASE_DB_URL = 'https://cuotapp-273ca-default-rtdb.firebaseio.com';
     const DEFAULT_WEB_API_KEY = 'AIzaSyAWbK2Hv1ul_lzXBYNjaElmFdno7sVWwNI';
+    const NL = String.fromCharCode(10);
 
     // Formateo automático con puntos de miles en campos de dinero
     function formatThousands(val) {
@@ -924,9 +925,7 @@
       const c = findClient(clientId);
       if (!c || !Array.isArray(c.payments) || !c.payments[paymentIndex]) return;
       const p = c.payments[paymentIndex];
-      const ok = confirm(`¿Eliminar este pago de ${fmtCOP(p.amount)} (${p.date || p.type})?
-
-El saldo del cliente y la nube se recalcularán automáticamente.`);
+      const ok = confirm(`¿Eliminar este pago de ${fmtCOP(p.amount)} (${p.date || p.type})?` + NL + NL + `El saldo del cliente y la nube se recalcularán automáticamente.`);
       if (!ok) return;
 
       c.payments.splice(paymentIndex, 1);
@@ -946,9 +945,7 @@ El saldo del cliente y la nube se recalcularán automáticamente.`);
     async function deleteClient(clientId) {
       const c = findClient(clientId);
       if (!c) return;
-      const ok = confirm(`¿Eliminar definitivamente al cliente "${c.name}" y todo su historial de pagos?
-
-Esta acción no se puede deshacer.`);
+      const ok = confirm(`¿Eliminar definitivamente al cliente "${c.name}" y todo su historial de pagos?` + NL + NL + `Esta acción no se puede deshacer.`);
       if (!ok) return;
 
       clients = clients.filter(x => String(x.id) !== String(clientId));
@@ -1025,8 +1022,7 @@ Esta acción no se puede deshacer.`);
           ``,
           `Recuerda que puedes realizar un abono de menor cuantía; la idea es que no dejes pasar el mes sin abonar algo para que no se te acumulen las cuotas.`
         );
-        window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('
-')), '_blank');
+        window.open('https://wa.me/?text=' + encodeURIComponent(lines.join(NL)), '_blank');
       };
       document.getElementById('detEditClientBtn').onclick = () => openEditClientModal(c.id);
       document.getElementById('detDelClientBtn').onclick = () => deleteClient(c.id);
